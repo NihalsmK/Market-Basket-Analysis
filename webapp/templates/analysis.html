@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - Market Basket Analysis{% endblock %}
+
+{% block extra_css %}
+<style>
+    .results-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 3rem 2rem;
+        border-radius: 15px;
+        margin-bottom: 2rem;
+    }
+    
+    .metric-box {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+        margin: 10px 0;
+    }
+    
+    .metric-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #667eea;
+    }
+    
+    .metric-label {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    
+    .rules-table {
+        font-size: 0.9rem;
+    }
+    
+    .rules-table th {
+        background: #667eea;
+        color: white;
+        font-weight: 600;
+    }
+    
+    .rules-table td {
+        vertical-align: middle;
+    }
+    
+    .lift-badge {
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-weight: 600;
+    }
+    
+    .lift-high {
+        background: #10b981;
+        color: white;
+    }
+    
+    .lift-medium {
+        background: #f59e0b;
+        color: white;
+    }
+    
+    .lift-low {
+        background: #64748b;
+        color: white;
+    }
+    
+    .download-section {
+        background: #f8f9fa;
+        padding: 2rem;
+        border-radius: 15px;
+        margin: 2rem 0;
+    }
+    
+    .download-btn {
+        margin: 5px;
+    }
+    
+    .network-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        min-height: 500px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Back Button -->
+    <div class="mb-3">
+        <a href="/" class="btn btn-outline-light">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Results Header -->
+    <div class="results-header">
+        <h1><i class="bi bi-graph-up"></i> Analysis Results</h1>
+        <p class="mb-0"><i class="bi bi-file-earmark-text"></i> {{ analysis.filename }}</p>
+        <p class="mb-0">
+            <small>
+                <i class="bi bi-calendar"></i> {{ analysis.execution_date[:10] }}
+                <i class="bi bi-clock ms-3"></i> {{ analysis.execution_date[11:19] }}
+            </small>
+        </p>
+        
+        <!-- Key Metrics -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="metric-box">
+                    <div class="metric-value">{{ analysis.results.total_transactions }}</div>
+                    <div class="metric-label">Transactions</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-box">
+                    <div class="metric-value">{{ analysis.results.unique_products }}</div>
+                    <div class="metric-label">Unique Products</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-box">
+                    <div class="metric-value">{{ analysis.results.total_rules }}</div>
+                    <div class="metric-label">Total Rules</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="metric-box">
+                    <div class="metric-value">{{ analysis.results.filtered_rules }}</div>
+                    <div class="metric-label">High-Quality Rules</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Section -->
+    <div class="download-section">
+        <h4><i class="bi bi-download"></i> Download Results</h4>
+        <p class="text-muted">Export your analysis in various formats</p>
+        <div class="mt-3">
+            <a href="/download/{{ analysis_id }}/csv" class="btn btn-primary download-btn">
+                <i class="bi bi-file-earmark-spreadsheet"></i> CSV Rules
+            </a>
+            <a href="/download/{{ analysis_id }}/pdf" class="btn btn-danger download-btn">
+                <i class="bi bi-file-earmark-pdf"></i> Business Report (PDF)
+            </a>
+            <a href="/download/{{ analysis_id }}/png" class="btn btn-success download-btn">
+                <i class="bi bi-image"></i> Network Image (PNG)
+            </a>
+            <a href="/download/{{ analysis_id }}/html" class="btn btn-info download-btn">
+                <i class="bi bi-filetype-html"></i> Interactive Network (HTML)
+            </a>
+            <a href="/download/{{ analysis_id }}/json" class="btn btn-secondary download-btn">
+                <i class="bi bi-filetype-json"></i> Summary (JSON)
+            </a>
+        </div>
+    </div>
+
+    <!-- Association Rules Table -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-table"></i> Association Rules
+            </h3>
+            
+            <div class="table-responsive">
+                <table class="table table-hover rules-table" id="rules-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Antecedents</th>
+                            <th>Consequents</th>
+                            <th>Support</th>
+                            <th>Confidence</th>
+                            <th>Lift</th>
+                            <th>Strength</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rules-tbody">
+                        <tr>
+                            <td colspan="7" class="text-center">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-2">Loading rules...</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Network Visualization -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-diagram-3"></i> Product Network Visualization
+            </h3>
+            <p class="text-muted">Interactive network showing product relationships</p>
+            
+            <div class="network-container" id="network-container">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading network visualization...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Parameters -->
+    <div class="card">
+        <div class="card-body">
+            <h3 class="card-title mb-4">
+                <i class="bi bi-sliders"></i> Analysis Parameters
+            </h3>
+            
+            <div class="row">
+                <div class="col-md-3">
+                    <strong>Minimum Support:</strong>
+                    <p class="text-muted">{{ analysis.parameters.support }}</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Minimum Confidence:</strong>
+                    <p class="text-muted">{{ analysis.parameters.confidence }}</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Minimum Lift:</strong>
+                    <p class="text-muted">{{ analysis.parameters.lift }}</p>
+                </div>
+                <div class="col-md-3">
+                    <strong>Average Item Price:</strong>
+                    <p class="text-muted">${{ analysis.parameters.avg_price }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Load association rules
+    loadRules();
+    
+    // Load network visualization
+    loadNetwork();
+});
+
+function loadRules() {
+    $.get('/api/analysis/{{ analysis_id }}/rules', function(data) {
+        const tbody = $('#rules-tbody');
+        tbody.empty();
+        
+        if (data.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="7" class="text-center text-muted">
+                        No rules found
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+        
+        data.forEach((rule, index) => {
+            const liftClass = rule.lift >= 2 ? 'lift-high' : 
+                            rule.lift >= 1.5 ? 'lift-medium' : 'lift-low';
+            
+            tbody.append(`
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${rule.antecedents}</strong></td>
+                    <td><i class="bi bi-arrow-right"></i> <strong>${rule.consequents}</strong></td>
+                    <td>${(rule.support * 100).toFixed(2)}%</td>
+                    <td>${(rule.confidence * 100).toFixed(1)}%</td>
+                    <td><span class="lift-badge ${liftClass}">${rule.lift.toFixed(2)}</span></td>
+                    <td>${rule.strength || 'N/A'}</td>
+                </tr>
+            `);
+        });
+    }).fail(function() {
+        $('#rules-tbody').html(`
+            <tr>
+                <td colspan="7" class="text-center text-danger">
+                    <i class="bi bi-exclamation-triangle"></i> Failed to load rules
+                </td>
+            </tr>
+        `);
+    });
+}
+
+function loadNetwork() {
+    $.get('/api/analysis/{{ analysis_id }}/network', function(data) {
+        $('#network-container').html(data);
+    }).fail(function() {
+        $('#network-container').html(`
+            <div class="text-center text-danger py-5">
+                <i class="bi bi-exclamation-triangle" style="font-size: 3rem;"></i>
+                <h4 class="mt-3">Failed to load network visualization</h4>
+                <p>You can download the HTML file to view it separately</p>
+            </div>
+        `);
+    });
+}
+</script>
+{% endblock %}
+</content>

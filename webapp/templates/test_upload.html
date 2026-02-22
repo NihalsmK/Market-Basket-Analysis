@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload Test</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .upload-zone { 
+            border: 2px dashed #ccc; 
+            padding: 40px; 
+            text-align: center;
+            margin: 20px 0;
+        }
+        .status { 
+            margin: 20px 0; 
+            padding: 10px; 
+            background: #f0f0f0;
+        }
+        .error { background: #ffcccc; }
+        .success { background: #ccffcc; }
+    </style>
+</head>
+<body>
+    <h1>Upload Diagnostic Test</h1>
+    
+    <div class="status" id="status">
+        Ready to test upload...
+    </div>
+    
+    <form id="test-form" enctype="multipart/form-data">
+        <div class="upload-zone" id="upload-zone">
+            <h3>Click or Drag CSV File Here</h3>
+            <input type="file" id="file-input" name="file" accept=".csv" style="display:none">
+            <div id="file-name"></div>
+        </div>
+        
+        <div>
+            <label>Support: <input type="number" name="support" value="0.01" step="0.001"></label><br>
+            <label>Confidence: <input type="number" name="confidence" value="0.6" step="0.1"></label><br>
+            <label>Lift: <input type="number" name="lift" value="1.2" step="0.1"></label><br>
+            <label>Avg Price: <input type="number" name="avg_price" value="15.0" step="0.5"></label><br>
+        </div>
+        
+        <button type="submit">Test Upload</button>
+    </form>
+    
+    <div id="response"></div>
+    
+    <script>
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const status = document.getElementById('status');
+        const form = document.getElementById('test-form');
+        
+        // Click to browse
+        uploadZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // File selected
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                document.getElementById('file-name').textContent = 'Selected: ' + file.name;
+                status.textContent = 'File selected: ' + file.name + ' (' + file.size + ' bytes)';
+                status.className = 'status success';
+            }
+        });
+        
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '#e0e0e0';
+        });
+        
+        uploadZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '';
+        });
+        
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '';
+            
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                const file = e.dataTransfer.files[0];
+                document.getElementById('file-name').textContent = 'Selected: ' + file.name;
+                status.textContent = 'File dropped: ' + file.name + ' (' + file.size + ' bytes)';
+                status.className = 'status success';
+            }
+        });
+        
+        // Form submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!fileInput.files.length) {
+                status.textContent = 'ERROR: No file selected!';
+                status.className = 'status error';
+                return;
+            }
+            
+            status.textContent = 'Uploading...';
+            status.className = 'status';
+            
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    status.textContent = 'SUCCESS! Analysis complete.';
+                    status.className = 'status success';
+                    document.getElementById('response').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                } else {
+                    status.textContent = 'ERROR: ' + (data.error || 'Unknown error');
+                    status.className = 'status error';
+                    document.getElementById('response').innerHTML = '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                }
+            } catch (error) {
+                status.textContent = 'ERROR: ' + error.message;
+                status.className = 'status error';
+                console.error('Upload error:', error);
+            }
+        });
+        
+        // Log to console
+        console.log('Upload test page loaded');
+        console.log('File input element:', fileInput);
+        console.log('Upload zone element:', uploadZone);
+    </script>
+</body>
+</html>

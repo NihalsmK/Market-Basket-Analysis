@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  market-basket-analysis:
+    build: .
+    image: market-basket-analysis:latest
+    container_name: mba-pipeline
+    volumes:
+      - ./data:/data
+      - ./output:/output
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: >
+      --input /data/transactions.csv
+      --output-dir /output
+      --support 0.01
+      --confidence 0.6
+      --lift 1.2
+      --avg-price 15.0
+      --top-rules 20

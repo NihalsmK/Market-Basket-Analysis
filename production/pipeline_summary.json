@@ -1,0 +1,23 @@
+{
+  "execution_date": "2026-02-12T01:24:40.290940",
+  "input_file": "data/sample_transactions.csv",
+  "parameters": {
+    "support": 0.01,
+    "confidence": 0.5,
+    "lift": 1.0
+  },
+  "results": {
+    "total_transactions": 200,
+    "unique_items": 8,
+    "frequent_itemsets": 103,
+    "total_rules": 313,
+    "filtered_rules": 3,
+    "execution_time_seconds": 0.003527402877807617
+  },
+  "outputs": {
+    "csv": "production\\association_rules.csv",
+    "png": "production\\product_network.png",
+    "html": "production\\product_network.html",
+    "pdf": "production\\business_strategy_report.pdf"
+  }
+}

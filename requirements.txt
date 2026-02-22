@@ -1,0 +1,29 @@
+# Market Basket Analysis System - Dependencies
+
+# Data processing
+pandas==2.0.3
+numpy==1.24.3
+
+# Association rule mining
+mlxtend==0.22.0
+
+# Visualization
+matplotlib==3.7.2
+seaborn==0.12.2
+networkx==3.1
+pyvis==0.3.2
+
+# PDF report generation
+reportlab==4.0.4
+
+# Property-based testing
+hypothesis==6.82.0
+
+# Jupyter notebook
+jupyter==1.0.0
+notebook==7.0.2
+ipykernel==6.25.1
+
+# Web application
+Flask==3.0.0
+Werkzeug==3.0.1
